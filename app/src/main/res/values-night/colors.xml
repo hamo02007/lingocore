@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="boot_bg">#070B16</color>
+    <color name="widget_ink">#F1F5F9</color>
+    <color name="widget_ink_2">#CBD5E1</color>
+    <color name="widget_accent">#93C5FD</color>
+</resources>
