@@ -18,7 +18,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = ciVersionCode
-        versionName = "1.0.$ciVersionCode"
+        versionName = "1.1.$ciVersionCode"
     }
 
     buildTypes {
@@ -36,6 +36,7 @@ android {
     }
     buildFeatures { compose = true }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    androidResources { noCompress += "tsv" }
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -61,6 +62,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    // 1.3.x ships Modifier.hazeSource / Modifier.hazeEffect (1.0.0 still used haze / hazeChild)
+    // 1.3.x ships Modifier.hazeSource / Modifier.hazeEffect
     implementation("dev.chrisbanes.haze:haze:1.3.1")
+    // On-device word translation (model downloaded once, then fully offline)
+    implementation("com.google.mlkit:translate:17.0.3")
 }

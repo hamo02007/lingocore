@@ -28,14 +28,14 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +62,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m7mdov.lingocore.R
+import com.m7mdov.lingocore.course.CourseViewModel
 import com.m7mdov.lingocore.ui.AppViewModel
+import com.m7mdov.lingocore.ui.course.ChaptersTab
+import com.m7mdov.lingocore.ui.course.DictionaryTab
+import com.m7mdov.lingocore.ui.course.HubTab
 import com.m7mdov.lingocore.ui.glass.AuroraBackground
 import com.m7mdov.lingocore.ui.glass.LocalGlass
 import com.m7mdov.lingocore.ui.glass.glass
@@ -71,18 +75,19 @@ import com.m7mdov.lingocore.ui.theme.Lc
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
-private data class TabDef(val label: Int, val icon: ImageVector)
+private data class TabDef(val label: String, val icon: ImageVector)
 
 private val TABS = listOf(
-    TabDef(R.string.tab_home, Icons.Filled.Home),
-    TabDef(R.string.tab_library, Icons.AutoMirrored.Filled.List),
-    TabDef(R.string.tab_studio, Icons.Filled.Face),
-    TabDef(R.string.tab_coach, Icons.Filled.Person),
-    TabDef(R.string.tab_more, Icons.Filled.Menu),
+    TabDef("الفصول", Icons.Filled.Star),
+    TabDef("القاموس", Icons.Filled.Search),
+    TabDef("التدريب", Icons.Filled.Home),
+    TabDef("الاستوديو", Icons.Filled.Face),
+    TabDef("المزيد", Icons.Filled.Menu),
 )
+private const val PAGE_TRAINING = 2
 
 @Composable
-fun MainTabs(vm: AppViewModel, blur: Boolean) {
+fun MainTabs(vm: AppViewModel, cvm: CourseViewModel, blur: Boolean) {
     val pager = rememberPagerState { TABS.size }
     val scope = rememberCoroutineScope()
     var compact by remember { mutableStateOf(false) }
@@ -104,11 +109,11 @@ fun MainTabs(vm: AppViewModel, blur: Boolean) {
                 key = { it },
             ) { page ->
                 when (page) {
-                    0 -> DashboardTab(vm)
-                    1 -> LibraryTab(vm)
-                    2 -> ShadowTab(vm)
-                    3 -> CoachTab(vm)
-                    else -> MoreTab(vm)
+                    0 -> ChaptersTab(vm, cvm)
+                    1 -> DictionaryTab(vm, cvm)
+                    2 -> DashboardTab(vm)
+                    3 -> ShadowTab(vm)
+                    else -> HubTab(vm)
                 }
             }
         }
@@ -121,7 +126,7 @@ fun MainTabs(vm: AppViewModel, blur: Boolean) {
                 onSelect = { i -> scope.launch { if (env.reduceMotion) pager.scrollToPage(i) else pager.animateScrollToPage(i) } },
             )
         }
-        if (pager.currentPage == 0) QuickFab(vm, Modifier.align(Alignment.BottomStart))
+        if (pager.currentPage == PAGE_TRAINING) QuickFab(vm, Modifier.align(Alignment.BottomStart))
     }
 }
 
@@ -129,7 +134,7 @@ fun MainTabs(vm: AppViewModel, blur: Boolean) {
 private fun FloatingTabBar(current: () -> Float, selected: Int, compact: Boolean, onSelect: (Int) -> Unit) {
     val c = Lc.colors
     val h by animateDpAsState(if (compact) 52.dp else 64.dp, label = "tabH")
-    val hPad by animateDpAsState(if (compact) 56.dp else 14.dp, label = "tabPad")
+    val hPad by animateDpAsState(if (compact) 48.dp else 12.dp, label = "tabPad")
     val shape = RoundedCornerShape(50)
     Row(
         Modifier
@@ -152,7 +157,6 @@ private fun FloatingTabBar(current: () -> Float, selected: Int, compact: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TABS.forEachIndexed { i, t ->
-            val label = stringResource(t.label)
             val interaction = remember { MutableInteractionSource() }
             Column(
                 Modifier
@@ -160,13 +164,13 @@ private fun FloatingTabBar(current: () -> Float, selected: Int, compact: Boolean
                     .fillMaxHeight()
                     .pressScale(interaction)
                     .clickable(interactionSource = interaction, indication = null, role = Role.Tab) { onSelect(i) }
-                    .semantics { contentDescription = label },
+                    .semantics { contentDescription = t.label },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 val col = if (selected == i) c.accent else c.ink2
                 Icon(t.icon, contentDescription = null, tint = col, modifier = Modifier.size(if (compact) 22.dp else 24.dp))
-                if (!compact) Text(label, style = Lc.type.caption, color = col, maxLines = 1)
+                if (!compact) Text(t.label, style = Lc.type.caption, color = col, maxLines = 1)
             }
         }
     }

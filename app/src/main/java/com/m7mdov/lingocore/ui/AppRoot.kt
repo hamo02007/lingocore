@@ -19,12 +19,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m7mdov.lingocore.course.CourseViewModel
 import com.m7mdov.lingocore.perf.GlassTier
+import com.m7mdov.lingocore.ui.course.ChapterScreen
+import com.m7mdov.lingocore.ui.course.RouteTab
+import com.m7mdov.lingocore.ui.course.SessionScreen
 import com.m7mdov.lingocore.ui.glass.AuroraBackground
 import com.m7mdov.lingocore.ui.glass.GlassEnv
 import com.m7mdov.lingocore.ui.glass.LocalGlass
 import com.m7mdov.lingocore.ui.screens.AnalyticsScreen
+import com.m7mdov.lingocore.ui.screens.CoachTab
+import com.m7mdov.lingocore.ui.screens.LibraryTab
 import com.m7mdov.lingocore.ui.screens.MainTabs
+import com.m7mdov.lingocore.ui.screens.MoreTab
 import com.m7mdov.lingocore.ui.screens.OnboardingScreen
 import com.m7mdov.lingocore.ui.screens.PlacementResultScreen
 import com.m7mdov.lingocore.ui.screens.PlacementScreen
@@ -37,6 +45,7 @@ import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
+    val cvm: CourseViewModel = viewModel()
     val prefs by vm.settings.collectAsStateWithLifecycle()
     val stack by vm.stack.collectAsStateWithLifecycle()
     val tier by vm.tier.collectAsStateWithLifecycle()
@@ -47,7 +56,10 @@ fun AppRoot(vm: AppViewModel) {
 
     LingoTheme(dark = dark, highContrast = vm.systemHighContrast) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalGlass provides env) {
-            BackHandler(enabled = stack.size > 1) { vm.pop() }
+            BackHandler(enabled = stack.size > 1) {
+                if (stack.last() == SessionRoute) cvm.closeSession()
+                vm.pop()
+            }
             AuroraBackground(Modifier.fillMaxSize()) {
                 val top = stack.last()
                 AnimatedContent(
@@ -65,12 +77,17 @@ fun AppRoot(vm: AppViewModel) {
                             Route.Onboarding -> OnboardingScreen(vm)
                             Route.Placement -> PlacementScreen(vm)
                             Route.PlacementResult -> PlacementResultScreen(vm)
-                            Route.Main -> MainTabs(vm, blur = tier != GlassTier.LITE)
+                            Route.Main -> MainTabs(vm, cvm, blur = tier != GlassTier.LITE)
                             Route.Study -> StudyScreen(vm)
                             is Route.Reader -> ReaderScreen(vm, route.textId)
                             is Route.Roleplay -> RoleplayScreen(vm, route.id)
                             Route.Analytics -> AnalyticsScreen(vm)
                             Route.Settings -> SettingsScreen(vm)
+                            is ChapterRoute -> ChapterScreen(vm, cvm, route.chapter)
+                            SessionRoute -> SessionScreen(vm, cvm)
+                            LibraryRoute -> RouteTab(vm) { LibraryTab(vm) }
+                            CoachRoute -> RouteTab(vm) { CoachTab(vm) }
+                            MoreRoute -> RouteTab(vm) { MoreTab(vm) }
                         }
                     }
                 }

@@ -70,6 +70,7 @@ import com.m7mdov.lingocore.engine.Exercise
 import com.m7mdov.lingocore.engine.PairsEx
 import com.m7mdov.lingocore.engine.SessionPlanner
 import com.m7mdov.lingocore.ui.AppViewModel
+import com.m7mdov.lingocore.ui.course.TapWords
 import com.m7mdov.lingocore.ui.glass.GlassButton
 import com.m7mdov.lingocore.ui.glass.LocalGlass
 import com.m7mdov.lingocore.ui.glass.SolidCard
@@ -173,7 +174,6 @@ private fun StudyTopBar(vm: AppViewModel, elapsed: Long, p: Long, cn: Long, r: L
 
 @Composable
 private fun ExerciseHost(vm: AppViewModel, ex: Exercise, index: Int, lang: Lang, draft: List<Int>) {
-    val c = Lc.colors
     var answered by remember(index) { mutableStateOf(false) }
     var correct by remember(index) { mutableStateOf(false) }
     var correctText by remember(index) { mutableStateOf("") }
@@ -193,7 +193,7 @@ private fun ExerciseHost(vm: AppViewModel, ex: Exercise, index: Int, lang: Lang,
                 is PairsEx -> PairsView(ex, index) { ok -> submit(ok, "") }
             }
             AnimatedVisibility(answered, enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
-                FeedbackSheet(correct, correctText, ex.explainAr) {
+                FeedbackSheet(correct, correctText, ex.explainAr, lang) {
                     vm.nextStep()
                 }
             }
@@ -202,7 +202,7 @@ private fun ExerciseHost(vm: AppViewModel, ex: Exercise, index: Int, lang: Lang,
 }
 
 @Composable
-private fun FeedbackSheet(correct: Boolean, right: String, explain: String, onNext: () -> Unit) {
+private fun FeedbackSheet(correct: Boolean, right: String, explain: String, lang: Lang, onNext: () -> Unit) {
     val c = Lc.colors
     val tint = if (correct) c.success else c.error
     Column(
@@ -210,7 +210,7 @@ private fun FeedbackSheet(correct: Boolean, right: String, explain: String, onNe
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(if (correct) R.string.fb_correct else R.string.fb_wrong), style = Lc.type.title, color = tint)
-        if (!correct && right.isNotBlank()) Text(ltr(right), style = Lc.type.body, color = c.ink)
+        if (!correct && right.isNotBlank()) TapWords(right, lang, Lc.type.body)
         if (explain.isNotBlank()) Text(explain, style = Lc.type.subhead, color = c.ink2)
         GlassButton(stringResource(R.string.continue_), onNext, Modifier.fillMaxWidth(), prominent = true, tint = tint)
     }
@@ -226,11 +226,16 @@ private fun ChoiceView(vm: AppViewModel, ex: ChoiceEx, index: Int, lang: Lang, a
     SolidCard(Modifier.fillMaxWidth()) {
         Text(ex.promptAr, style = Lc.type.subhead, color = c.ink2)
         if (ex.display.isNotBlank()) {
-            Text(
-                if (ex.displayLtr) ltr(ex.display) else ex.display,
-                style = Lc.type.target.copy(textDirection = if (ex.displayLtr) TextDirection.Ltr else TextDirection.Rtl),
-                color = c.ink, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), textAlign = TextAlign.Center,
-            )
+            if (ex.displayLtr) {
+                // Duolingo-style: tap any word to see its meaning
+                TapWords(ex.display, lang, Lc.type.target, Modifier.fillMaxWidth().padding(vertical = 10.dp), center = true)
+            } else {
+                Text(
+                    ex.display,
+                    style = Lc.type.target.copy(textDirection = TextDirection.Rtl),
+                    color = c.ink, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), textAlign = TextAlign.Center,
+                )
+            }
         }
         val speak = ex.speak
         if (speak != null) {
