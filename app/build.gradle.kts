@@ -45,7 +45,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 composeCompiler {
-    stabilityConfigurationFile = rootProject.layout.projectDirectory.file("stability_config.conf")
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
 dependencies {
@@ -61,5 +61,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("dev.chrisbanes.haze:haze:1.0.0")
+    // 1.3.x ships Modifier.hazeSource / Modifier.hazeEffect (1.0.0 still used haze / hazeChild)
+    implementation("dev.chrisbanes.haze:haze:1.3.1")
 }
